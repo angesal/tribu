@@ -1,0 +1,12 @@
+{
+  "name": "Tribu",
+  "short_name": "Tribu",
+  "description": "El dia de tu peque, en dos toques.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf7f4",
+  "theme_color": "#8a6a52",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
