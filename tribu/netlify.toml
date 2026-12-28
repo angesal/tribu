@@ -4,12 +4,30 @@
 
 [build.environment]
   NODE_VERSION = "20"
-  # Netlify escanea el build buscando los valores de las variables y bloquea
-  # el despliegue si los encuentra. Todo lo que empieza por VITE_ acaba por
-  # definición dentro del JS del navegador, así que siempre las encuentra.
-  # Las tres son públicas por diseño: lo que protege los datos es RLS.
-  # NUNCA añadas aquí una clave secreta de verdad para silenciar el aviso.
-  SECRETS_SCAN_OMIT_KEYS = "VITE_BACKEND,VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
+
+# ---------------------------------------------------------------------
+#  Escaneo de secretos de Netlify
+#
+#  Netlify bloquea el despliegue si encuentra el VALOR de alguna variable
+#  en el repositorio o en el build. Todo lo que empieza por VITE_ acaba por
+#  definición dentro del JS del navegador, así que siempre las encuentra.
+#  Las tres de Tribu son públicas por diseño: lo que protege los datos es
+#  RLS en Postgres, no el secreto de esas claves.
+#
+#  La exención se configura en el PANEL de Netlify
+#  (Site configuration -> Environment variables), NO aquí. La variable es
+#  SECRETS_SCAN_OMIT_KEYS y su valor son los nombres de las tres variables
+#  VITE_ del proyecto, separados por comas. Está escrito en
+#  docs/PUESTA-EN-MARCHA.md, apartado 4.
+#
+#  ¿Por qué no aquí, y por qué no copiamos el valor en este comentario?
+#  Porque el escáner busca ese valor en los ficheros del repositorio. Si lo
+#  escribes aquí, aunque sea dentro de un comentario, lo encuentra y falla
+#  el build. La variable que silencia el escáner acaba disparándolo.
+#
+#  Y la regla que de verdad importa: NUNCA metas un secreto real en una
+#  variable VITE_. Acabaría en el navegador de cualquiera.
+# ---------------------------------------------------------------------
 
 # SPA fallback: todas las rutas van a index.html
 [[redirects]]
