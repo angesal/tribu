@@ -17,7 +17,13 @@ export default function Caja() {
   const [loading, setLoading] = useState(true)
   const [adding, setAdding] = useState<Child | null>(null)
   const [newLabel, setNewLabel] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const { toast, node } = useToast()
+
+  function fail(what: string, e: unknown) {
+    console.error(e)
+    setError(`${what}: ${e instanceof Error ? e.message : String(e)}`)
+  }
 
   useEffect(() => {
     void Promise.all([api().listChildren(), api().listSupplies()]).then(([c, s]) => {
@@ -28,23 +34,38 @@ export default function Caja() {
   }, [])
 
   async function set(childId: string, item: string, level: Stock3) {
-    const saved = await api().setSupply(childId, item, level)
-    setSupplies((prev) => prev.map((s) => (s.id === saved.id ? saved : s)))
-    toast(level === 'nada' ? 'Aviso enviado a la familia' : 'Guardado ✓')
+    setError(null)
+    try {
+      const saved = await api().setSupply(childId, item, level)
+      setSupplies((prev) => prev.map((s) => (s.id === saved.id ? saved : s)))
+      toast(level === 'nada' ? 'Aviso enviado a la familia' : 'Guardado ✓')
+    } catch (e) {
+      fail('No se ha podido guardar', e)
+    }
   }
 
   async function add() {
     if (!adding || !newLabel.trim()) return
-    const s = await api().addSupplyItem(adding.id, newLabel.trim())
-    setSupplies((prev) => [...prev, s])
-    setNewLabel('')
-    setAdding(null)
-    toast('Añadido ✓')
+    setError(null)
+    try {
+      const s = await api().addSupplyItem(adding.id, newLabel.trim())
+      setSupplies((prev) => [...prev, s])
+      setNewLabel('')
+      setAdding(null)
+      toast('Añadido ✓')
+    } catch (e) {
+      fail('No se ha podido añadir', e)
+    }
   }
 
   async function remove(id: string) {
-    await api().removeSupplyItem(id)
-    setSupplies((prev) => prev.filter((s) => s.id !== id))
+    setError(null)
+    try {
+      await api().removeSupplyItem(id)
+      setSupplies((prev) => prev.filter((s) => s.id !== id))
+    } catch (e) {
+      fail('No se ha podido borrar', e)
+    }
   }
 
   if (loading) {
@@ -54,6 +75,11 @@ export default function Caja() {
   return (
     <Screen title="Caja" subtitle="Lo que hay que reponer">
       {node}
+      {error && (
+        <div className="saved" role="alert" style={{ zIndex: 100, width: '90%', maxWidth: 420 }} onClick={() => setError(null)}>
+          ⚠️ {error} (toca para cerrar)
+        </div>
+      )}
       <p className="hint" style={{ marginTop: 0, marginBottom: 14 }}>
         Cuando marcas <b>Poco</b> o <b>Nada</b>, la familia lo ve al abrir la app.
         No hace falta mandar ningún mensaje.

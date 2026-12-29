@@ -25,6 +25,7 @@ function HoyAdmin() {
   const [logs, setLogs] = useState<Record<string, DailyLog>>({})
   const [supplies, setSupplies] = useState<Supply[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const { toast, node } = useToast()
 
   const load = useCallback(async () => {
@@ -45,9 +46,15 @@ function HoyAdmin() {
   }, [load])
 
   async function update(childId: string, patch: Partial<DailyLog>) {
-    const saved = await api().saveLog(childId, date, patch)
-    setLogs((prev) => ({ ...prev, [childId]: saved }))
-    toast('Guardado ✓')
+    setError(null)
+    try {
+      const saved = await api().saveLog(childId, date, patch)
+      setLogs((prev) => ({ ...prev, [childId]: saved }))
+      toast('Guardado ✓')
+    } catch (e) {
+      console.error(e)
+      setError(`No se ha podido guardar: ${e instanceof Error ? e.message : String(e)}`)
+    }
   }
 
   const lowSupplies = supplies.filter((s) => s.level !== 'mucho')
@@ -59,6 +66,11 @@ function HoyAdmin() {
   return (
     <Screen title={house?.name ?? 'Tribu'} subtitle={house?.tagline ?? undefined}>
       {node}
+      {error && (
+        <div className="saved" role="alert" style={{ zIndex: 100, width: '90%', maxWidth: 420 }} onClick={() => setError(null)}>
+          ⚠️ {error} (toca para cerrar)
+        </div>
+      )}
 
       <div className="daynav">
         <button onClick={() => setDate(addDays(date, -1))} aria-label="Día anterior">‹</button>
