@@ -335,15 +335,18 @@ export function createSupabaseApi(): DataApi {
     },
 
     async setSupply(childId, item, level: Stock3) {
-      const { house } = need()
-      return ok(
+      // Solo se cambia el nivel de un articulo que ya existe. Un upsert no vale:
+      // Postgres valida el NOT NULL de `label` antes de resolver el conflicto.
+      const row = ok(
         await sb().from('supplies')
-          .upsert(
-            { house_id: house.id, child_id: childId, item, level, updated_at: toISODate() },
-            { onConflict: 'child_id,item' },
-          )
-          .select().single(),
-      ) as Supply
+          .update({ level, updated_at: toISODate() })
+          .eq('child_id', childId)
+          .eq('item', item)
+          .select()
+          .maybeSingle(),
+      ) as Supply | null
+      if (!row) throw new Error('No se ha encontrado el artículo o no tienes permiso para cambiarlo.')
+      return row
     },
 
     async addSupplyItem(childId, label) {

@@ -304,14 +304,9 @@ export function createDemoApi(): DataApi {
 
     async setSupply(childId, item, level) {
       const db = read()
-      let s = db.supplies.find((x) => x.child_id === childId && x.item === item)
-      if (!s) {
-        s = {
-          id: uid('s'), house_id: db.house.id, child_id: childId,
-          item, label: item, level, updated_at: toISODate(),
-        }
-        db.supplies.push(s)
-      }
+      const s = db.supplies.find((x) => x.child_id === childId && x.item === item)
+      // Igual que en produccion: no crea articulos (para eso esta addSupplyItem).
+      if (!s) throw new Error('No se ha encontrado el artículo.')
       s.level = level
       s.updated_at = toISODate()
       write(db)
