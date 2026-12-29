@@ -13,6 +13,34 @@ import { toISODate } from '../utils'
 
 let client: SupabaseClient | null = null
 
+/**
+ * Normaliza la URL del proyecto.
+ *
+ * Copiar la URL del panel de Supabase arrastra con facilidad una barra final
+ * o un espacio, y entonces la petición sale con doble barra y el servidor
+ * responde «Invalid path specified in request URL», que no dice nada sobre
+ * la causa. Mejor arreglarlo aquí que perder una tarde.
+ */
+function cleanUrl(raw: string): string {
+  const url = raw.trim().replace(/\/+$/, '')
+  try {
+    const u = new URL(url)
+    if (u.pathname !== '/' && u.pathname !== '') {
+      throw new Error(
+        `VITE_SUPABASE_URL no debe llevar ninguna ruta detrás del dominio. ` +
+          `Debe ser algo como https://xxxx.supabase.co, y tienes "${url}".`,
+      )
+    }
+    return u.origin
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith('VITE_SUPABASE_URL')) throw e
+    throw new Error(
+      `VITE_SUPABASE_URL no parece una dirección válida: "${raw}". ` +
+        `Debe ser algo como https://xxxx.supabase.co`,
+    )
+  }
+}
+
 function sb(): SupabaseClient {
   if (!client) {
     const url = import.meta.env.VITE_SUPABASE_URL
@@ -23,7 +51,7 @@ function sb(): SupabaseClient {
           'Usa VITE_BACKEND=demo o configura las variables.',
       )
     }
-    client = createClient(url, key, {
+    client = createClient(cleanUrl(url), String(key).trim(), {
       auth: { persistSession: true, autoRefreshToken: true },
     })
   }
@@ -184,6 +212,10 @@ export function createSupabaseApi(): DataApi {
 
     async setChildActive(id, active) {
       ok(await sb().from('children').update({ active }).eq('id', id).select())
+    },
+
+    async deleteChild(id) {
+      ok(await sb().from('children').delete().eq('id', id).select())
     },
 
     async closeSchoolYear(nextYear, leavingChildIds) {

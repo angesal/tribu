@@ -33,6 +33,8 @@ export default function Ninos() {
   const [loading, setLoading] = useState(true)
   const [editChild, setEditChild] = useState<Partial<Child> | null>(null)
   const [editParent, setEditParent] = useState<Partial<Profile> | null>(null)
+  const [borrando, setBorrando] = useState<string | null>(null)
+  const [confirmaNombre, setConfirmaNombre] = useState('')
   const { toast, node } = useToast()
 
   async function load() {
@@ -87,9 +89,13 @@ export default function Ninos() {
       <div className="section-title">Peques ({active.length}/{MAX_CHILDREN})</div>
       <div className="list">
         {children.map((c) => (
-          <Link className="tile" key={c.id} to={`/nino/${c.id}`}>
+          <div className="tile" key={c.id} style={{ gap: 10 }}>
             <Avatar name={c.short_name} url={c.photo_url} />
-            <span className="grow">
+            <button
+              className="grow"
+              style={{ background: 'none', border: 0, textAlign: 'left', padding: 0 }}
+              onClick={() => setEditChild(c)}
+            >
               <span className="name truncate" style={{ display: 'block' }}>
                 {c.short_name} {!c.active && <span className="muted small">· baja</span>}
               </span>
@@ -97,9 +103,9 @@ export default function Ninos() {
                 {ageLabel(c.birthdate)} · {c.joined_school_year}
                 {c.left_school_year ? ` → ${c.left_school_year}` : ' → sigue'}
               </span>
-            </span>
-            <span className="chev">›</span>
-          </Link>
+            </button>
+            <Link className="btn ghost sm" to={`/nino/${c.id}`}>Ficha</Link>
+          </div>
         ))}
       </div>
       <button
@@ -214,18 +220,81 @@ export default function Ninos() {
             </div>
           </div>
           <button className="btn block" onClick={() => void saveChild()}>Guardar</button>
+
           {editChild.id && (
-            <button
-              className="btn danger block"
-              style={{ marginTop: 10 }}
-              onClick={async () => {
-                await api().setChildActive(editChild.id!, !editChild.active)
-                setEditChild(null)
-                await load()
-              }}
-            >
-              {editChild.active ? 'Dar de baja' : 'Reactivar'}
-            </button>
+            <>
+              <button
+                className="btn ghost block"
+                style={{ marginTop: 10 }}
+                onClick={async () => {
+                  await api().setChildActive(editChild.id!, !editChild.active)
+                  setEditChild(null)
+                  await load()
+                }}
+              >
+                {editChild.active ? 'Dar de baja' : 'Reactivar'}
+              </button>
+              <p className="hint">
+                Dar de baja lo quita del día a día pero <b>conserva su historial</b>,
+                y su familia lo sigue viendo para descargarlo. Es lo que quieres
+                cuando un peque se va.
+              </p>
+
+              <div className="divider" />
+
+              {borrando !== editChild.id ? (
+                <button
+                  className="btn danger block"
+                  onClick={() => {
+                    setBorrando(editChild.id!)
+                    setConfirmaNombre('')
+                  }}
+                >
+                  Borrar definitivamente
+                </button>
+              ) : (
+                <div className="card flat" style={{ borderColor: 'var(--bad)' }}>
+                  <h3 style={{ fontSize: 15, marginBottom: 6, color: 'var(--bad)' }}>
+                    Esto no se puede deshacer
+                  </h3>
+                  <p className="small" style={{ marginTop: 0 }}>
+                    Se borra <b>{editChild.short_name}</b> y todo su rastro: su ficha,
+                    todos sus días registrados, su caja y sus papeles. Su familia
+                    dejará de ver nada. No hay forma de recuperarlo.
+                  </p>
+                  <p className="small muted">
+                    Si lo que pasa es que se va de la casa, usa <b>Dar de baja</b>.
+                    Si es un peque creado por error, sigue.
+                  </p>
+                  <div className="field">
+                    <label>Escribe «{editChild.short_name}» para confirmar</label>
+                    <input
+                      className="input" autoFocus value={confirmaNombre}
+                      onChange={(e) => setConfirmaNombre(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    className="btn danger block"
+                    disabled={confirmaNombre.trim() !== editChild.short_name}
+                    onClick={async () => {
+                      await api().deleteChild(editChild.id!)
+                      setBorrando(null)
+                      setEditChild(null)
+                      await load()
+                      toast('Borrado')
+                    }}
+                  >
+                    Borrar {editChild.short_name} para siempre
+                  </button>
+                  <button
+                    className="btn ghost block" style={{ marginTop: 8 }}
+                    onClick={() => setBorrando(null)}
+                  >
+                    Mejor no
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </Sheet>
       )}

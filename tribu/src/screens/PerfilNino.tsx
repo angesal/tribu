@@ -56,7 +56,7 @@ export default function PerfilNino() {
             </div>
           </div>
           {isAdmin && (
-            <Link className="btn ghost sm" to="/ninos">Editar ficha</Link>
+            <Link className="btn ghost sm" to="/ninos">Editar en Peques</Link>
           )}
         </div>
       </section>

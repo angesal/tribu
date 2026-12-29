@@ -44,6 +44,8 @@ No hay superadmin en la v1: el alta de una casa nueva se hace en Supabase.
 - Alta/edición/baja de peques: nombre corto, nombre completo, fecha de
   nacimiento, alergias o enfermedades, otra información, contacto de
   emergencia, curso de entrada, activo/baja.
+- **Baja** (conserva el historial) y **borrado definitivo** (lo elimina todo,
+  con confirmación escribiendo el nombre) como operaciones distintas.
 - Alta de familias por email, con selección de a qué peques acceden.
   Un adulto puede tener varios peques; un peque, varios adultos.
 - Aviso al llegar a 4 plazas.

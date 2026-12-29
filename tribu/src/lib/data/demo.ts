@@ -210,6 +210,16 @@ export function createDemoApi(): DataApi {
       write(db)
     },
 
+    async deleteChild(id) {
+      const db = read()
+      db.children = db.children.filter((c) => c.id !== id)
+      db.logs = db.logs.filter((l) => l.child_id !== id)
+      db.supplies = db.supplies.filter((s) => s.child_id !== id)
+      db.docs = db.docs.filter((d) => d.child_id !== id)
+      for (const p of db.profiles) p.child_ids = p.child_ids.filter((x) => x !== id)
+      write(db)
+    },
+
     async closeSchoolYear(nextYear, leavingChildIds) {
       const db = read()
       const cerrado = db.house.current_school_year

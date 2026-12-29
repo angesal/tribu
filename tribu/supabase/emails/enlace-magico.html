@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:0;background:#faf7f4;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+           style="background:#faf7f4;padding:28px 12px;">
+      <tr><td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+               style="max-width:480px;background:#ffffff;border-radius:16px;
+                      padding:30px 26px;font-family:-apple-system,BlinkMacSystemFont,
+                      'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#2b2118;">
+          <tr><td>
+            <div style="width:46px;height:46px;border-radius:14px;background:#8a6a52;
+                        text-align:center;line-height:46px;font-size:22px;">🏡</div>
+
+            <h1 style="font-size:21px;margin:18px 0 6px;color:#2b2118;">
+              Tu enlace para entrar
+            </h1>
+
+            <p style="font-size:15px;line-height:1.55;color:#6b5c50;margin:0 0 20px;">
+              Has pedido entrar en Tribu. Pulsa el botón y listo: sin contraseñas,
+              sin recordar nada.
+            </p>
+
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr><td style="border-radius:999px;background:#8a6a52;">
+                <a href="{{ .ConfirmationURL }}"
+                   style="display:inline-block;padding:14px 26px;font-size:16px;
+                          font-weight:700;color:#ffffff;text-decoration:none;">
+                  Entrar en Tribu
+                </a>
+              </td></tr>
+            </table>
+
+            <p style="font-size:13px;line-height:1.55;color:#9c8d81;margin:22px 0 0;">
+              El enlace caduca en una hora y solo sirve una vez.
+              <b>No se lo reenvíes a nadie</b>: quien lo abra entrará con tu cuenta.
+            </p>
+
+            <p style="font-size:13px;line-height:1.55;color:#9c8d81;margin:14px 0 0;">
+              Si no esperabas este correo, puedes ignorarlo sin más.
+            </p>
+
+            <hr style="border:0;border-top:1px solid #ece5de;margin:22px 0 14px;" />
+
+            <p style="font-size:12px;line-height:1.5;color:#b0a296;margin:0;">
+              Tribu · el día de tu peque, en dos toques.<br />
+              ¿El botón no funciona? Copia esta dirección en tu navegador:<br />
+              <span style="word-break:break-all;color:#8a6a52;">{{ .ConfirmationURL }}</span>
+            </p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>

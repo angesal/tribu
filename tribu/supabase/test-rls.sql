@@ -210,6 +210,16 @@ begin
   end;
   perform pg_temp.check('Una familia NO puede dar de alta peques', ok);
 
+  -- ni borrar al suyo, ni al de nadie
+  ok := false;
+  begin
+    delete from public.children;
+    get diagnostics n = row_count;
+    ok := (n = 0);
+  exception when others then ok := true;
+  end;
+  perform pg_temp.check('Una familia NO puede borrar peques', ok);
+
   -- ni cambiar los ajustes de la casa
   ok := false;
   begin

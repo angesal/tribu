@@ -1,7 +1,7 @@
 {
   "name": "tribu",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "type": "module",
   "description": "Tribu - app sencilla para madres de dia (max 4 ninos). Piloto: La Tribu de Zurbano.",
   "scripts": {

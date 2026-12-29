@@ -53,6 +53,12 @@ export interface DataApi {
    * blog). Devuelve la casa actualizada.
    */
   closeSchoolYear(nextYear: string, leavingChildIds: string[]): Promise<House>
+  /**
+   * Borrado DEFINITIVO de un peque y de todo su rastro: dias, caja y
+   * papeles. Irreversible. Para cuando se va de la casa esta `setChildActive`,
+   * que conserva el historial.
+   */
+  deleteChild(id: string): Promise<void>
 
   // --- familias -----------------------------------------------------
   listProfiles(): Promise<Profile[]>

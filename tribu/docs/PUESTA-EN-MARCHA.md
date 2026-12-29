@@ -129,11 +129,16 @@ Y la configuración de URLs, que es donde más gente se atasca:
    ⚠️ Si no haces esto, el enlace del correo redirige a `localhost` y Nebaí
    verá una página en blanco.
 
-6. **Authentication → Providers → Email**: deja activado *Email*, desactiva
-   *Confirm email* (el enlace mágico ya confirma) y **desactiva
-   *Enable Signup*** si la opción existe en tu panel. La lista blanca del
-   esquema ya bloquea a los no invitados, pero dos cerrojos son mejor que
-   uno.
+6. **Authentication → Providers → Email**: deja activado *Email*.
+
+   ⚠️ **NO desactives *Enable Signup*.** Es tentador («así no se registra
+   nadie»), pero rompería la app entera: con el enlace mágico, la cuenta de
+   cada persona se crea la primera vez que entra, Nebaí incluida. Si cierras
+   el registro, no puede entrar nadie nunca.
+
+   Quien filtra es la base de datos, no este interruptor: el trigger
+   `handle_new_user` aborta el alta de cualquier correo que no tenga
+   invitación. Ese es el cerrojo, y está probado en `npm run test:rls`.
 
 ---
 
@@ -275,6 +280,34 @@ ventanas de incógnito):
 | Entra pero no ve nada | Tiene usuario pero no perfil. Reinvítalo desde la app: la app reclama la invitación al volver a entrar |
 | «new row violates row-level security» | Está intentando escribir donde no debe. Es RLS funcionando: mira qué pantalla lo provocó |
 | La pantalla de hoy sale vacía para la madre de día | No hay peques dados de alta todavía |
+| El build falla con «Secrets scanning found N instance(s)» | Falso positivo: las `VITE_*` son públicas por diseño y acaban en el JS. Ver el recuadro de abajo |
+| …y ahora falla por `SECRETS_SCAN_OMIT_KEYS` | Su valor está escrito en algún fichero del repositorio. Debe existir **solo** en el panel de Netlify |
+| 404 «Page not found» en la raíz | El repositorio tiene el proyecto dentro de una subcarpeta. Pon *Base directory* en los ajustes de build, o rehaz el `git init` desde dentro de la carpeta |
+
+### El escaneo de secretos de Netlify
+
+Netlify bloquea el despliegue si encuentra el **valor** de alguna variable
+de entorno en el repositorio o en el build. Todo lo que empieza por `VITE_`
+acaba dentro del JavaScript del navegador —para eso existe ese prefijo—, así
+que siempre las va a encontrar. Las tres de Tribu son públicas por diseño:
+lo que protege los datos es RLS en Postgres.
+
+En **Site configuration → Environment variables** añade una variable
+llamada `SECRETS_SCAN_OMIT_KEYS`, cuyo valor son estos tres nombres
+separados por comas, sin espacios ni comillas:
+
+- `VITE_BACKEND`
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+⚠️ **Esa variable va solo en el panel, nunca en un fichero del repositorio**
+—ni siquiera dentro de un comentario—. Si escribes su valor en `netlify.toml`
+o en cualquier documento, el escáner lo encuentra ahí y vuelve a fallar: la
+variable que silencia el escáner acaba disparándolo. Por eso en este
+documento los tres nombres van en una lista y no en una sola línea.
+
+Y la regla que de verdad importa: **nunca metas un secreto real en una
+variable `VITE_`**, porque acabaría en el navegador de cualquiera.
 
 ---
 
@@ -401,3 +434,86 @@ cliente, el servidor devuelve cero filas.
 > Cuidado con el orden: si cierras el curso y luego escribes la despedida,
 > las familias que se van ya no la verán. Es el único error fácil de cometer
 > aquí.
+
+---
+
+## 11 · Los correos que ven las familias
+
+Supabase manda sus plantillas por defecto: **en inglés** y hablando de
+«confirm your email address to finish signing up». Para una madre de día y
+cuatro familias eso es confuso y parece phishing. Dos arreglos de cinco
+minutos.
+
+### 11.1 El remitente
+
+Gmail **ignora el «Sender name» que pongas en Supabase** y usa el nombre de
+la cuenta de Google. Si la cuenta se llama «Nebai», los correos llegan de
+«Nebai» aunque en Supabase pongas otra cosa.
+
+Arréglalo en el origen: **myaccount.google.com → Información personal →
+Nombre** de `latribudezurbano@gmail.com` → ponlo como **La Tribu de
+Zurbano**. A partir de ahí los correos llegan con ese nombre.
+
+### 11.2 Las plantillas
+
+*Authentication → Emails → Templates*. Hay que tocar **dos**, porque
+Supabase usa una u otra según el caso:
+
+| Plantilla | Cuándo se usa | Fichero |
+|---|---|---|
+| **Confirm signup** | La **primera** vez que alguien entra | `supabase/emails/confirmacion.html` |
+| **Magic Link** | Todas las veces siguientes | `supabase/emails/enlace-magico.html` |
+
+Para cada una: pega el contenido del fichero en el cuadro del mensaje y
+cambia el asunto:
+
+- Confirm signup → `Bienvenida a Tribu`
+- Magic Link → `Tu enlace para entrar en Tribu`
+
+Las dos usan `{{ .ConfirmationURL }}`, que es lo que Supabase sustituye por
+el enlace real. **No lo toques.**
+
+> Si te saltas la de *Confirm signup*, cada familia recibirá el correo en
+> inglés justo en su primer contacto con la app, que es el peor momento
+> posible para generar desconfianza.
+
+---
+
+## 12 · El distintivo «Powered by Netlify»
+
+Netlify muestra un distintivo abajo a la derecha en los proyectos **públicos
+del plan gratuito** creados a partir del 19 de agosto de 2026. Se superpone a
+la barra de pestañas y puede tapar la última.
+
+**No se puede arreglar desde la app**: Netlify lo inyecta en sus servidores y
+lo pinta en un marco aislado, así que el CSS del proyecto no lo alcanza. Las
+salidas son estas, por orden:
+
+1. **Apagarlo en el panel** — *Project configuration → General → Powered by
+   Netlify badge*. Disponible si tu equipo de Netlify se creó **antes del 30
+   de octubre de 2026**. Es inmediato, sin redesplegar.
+2. **Plan Personal o Pro** — permite apagarlo en todos los proyectos públicos.
+3. **Que cada persona lo cierre** — el propio distintivo tiene *Hide this
+   badge*. Se guarda en el navegador de esa persona, para ese dominio. Con
+   cinco personas es perfectamente viable: un toque y listo.
+
+> Un dominio propio **no** lo quita: la documentación no lo menciona como
+> solución y depende del plan, no del dominio.
+
+---
+
+## 13 · Dar de baja o borrar un peque
+
+Pestaña **Peques** → toca el **nombre** del peque (el botón «Ficha» de la
+derecha lleva a su perfil, que es otra cosa). Abajo del todo de la ficha de
+edición hay dos opciones, y la diferencia importa:
+
+| | Qué hace | Cuándo |
+|---|---|---|
+| **Dar de baja** | Lo quita del día a día. **Conserva todo el historial**, y su familia lo sigue viendo para descargarlo | Cuando un peque se va de la casa. Es lo normal |
+| **Borrar definitivamente** | Elimina el peque, sus días, su caja y sus papeles. Irreversible | Un peque creado por error, o una petición de supresión por RGPD |
+
+El borrado pide escribir el nombre del peque para confirmar. No es por
+puntilloso: borra recuerdos que no se pueden recuperar.
+
+Al cerrar curso, lo que hace la app es **dar de baja**, nunca borrar.

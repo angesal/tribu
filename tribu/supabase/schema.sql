@@ -451,7 +451,7 @@ create policy storage_update on storage.objects for update to authenticated
 do $$
 declare
   ---------------------------- configura aquí ----------------------------
-  v_admin_email text := 'latribudezurbano@gmail.com';            -- email REAL de la madre de día
+  v_admin_email text := 'cambia-esto@ejemplo.com';            -- email REAL de la madre de día
   v_admin_name  text := 'Nebaí';
   v_slug        text := 'la-tribu-de-zurbano';
   v_name        text := 'La Tribu de Zurbano';
