@@ -12,6 +12,8 @@ export default function Blog() {
   const [children, setChildren] = useState<Child[]>([])
   const [loading, setLoading] = useState(true)
   const [edit, setEdit] = useState<Partial<Post> | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const { toast, node } = useToast()
 
   async function load() {
@@ -61,10 +63,30 @@ export default function Blog() {
 
   async function save() {
     if (!edit?.title?.trim()) return
-    await api().savePost(edit)
-    setEdit(null)
-    await load()
-    toast('Publicado ✓')
+    setError(null)
+    try {
+      await api().savePost(edit)
+      setEdit(null)
+      await load()
+      toast('Publicado ✓')
+    } catch (e) {
+      setError(`No se ha podido guardar: ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+
+  async function attach(file?: File) {
+    if (!file) return
+    setError(null)
+    setUploading(true)
+    try {
+      const foto = await reducir(file)
+      const ref = await api().uploadFile('fotos', `blog/${Date.now()}-${foto.name}`, foto)
+      setEdit((prev) => prev && { ...prev, photo_url: ref })
+    } catch (e) {
+      setError(`No se ha podido subir la foto: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setUploading(false)
+    }
   }
 
   if (loading) return <Screen title="Blog"><Spinner /></Screen>
@@ -72,6 +94,11 @@ export default function Blog() {
   return (
     <Screen title="Blog" subtitle={house?.name}>
       {node}
+      {error && (
+        <div className="saved" role="alert" style={{ zIndex: 100, width: '90%', maxWidth: 420 }} onClick={() => setError(null)}>
+          ⚠️ {error} (toca para cerrar)
+        </div>
+      )}
 
       {house?.instagram_url && (
         <a href={house.instagram_url} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
@@ -106,6 +133,7 @@ export default function Blog() {
             {p.title} {!p.published && <span className="muted small">· borrador</span>}
           </h2>
           <p className="postbody" style={{ margin: 0 }}>{p.body}</p>
+          {p.photo_url && <PostPhoto refPath={p.photo_url} />}
         </article>
       ))}
 
@@ -142,6 +170,22 @@ export default function Blog() {
             />
           </div>
           <div className="field">
+            <label>Foto</label>
+            {edit.photo_url && (
+              <>
+                <PostPhoto refPath={edit.photo_url} />
+                <button className="btn ghost sm" onClick={() => setEdit({ ...edit, photo_url: null })}>
+                  Quitar foto
+                </button>
+              </>
+            )}
+            <input
+              className="input" type="file" accept="image/*" disabled={uploading}
+              onChange={(e) => void attach(e.target.files?.[0])}
+            />
+            {uploading && <div className="hint">Subiendo…</div>}
+          </div>
+          <div className="field">
             <label>Curso</label>
             <input
               className="input" value={edit.school_year ?? ''}
@@ -162,7 +206,7 @@ export default function Blog() {
               >Publicada</button>
             </div>
           </div>
-          <button className="btn block" onClick={() => void save()}>Guardar</button>
+          <button className="btn block" disabled={uploading} onClick={() => void save()}>Guardar</button>
           {edit.id && (
             <button
               className="btn danger block" style={{ marginTop: 10 }}
@@ -179,4 +223,38 @@ export default function Blog() {
       )}
     </Screen>
   )
+}
+
+/** Las fotos están en un almacén privado: hay que pedir una URL temporal. */
+function PostPhoto({ refPath }: { refPath: string }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    let vigente = true
+    setUrl(null)
+    void api().fileUrl(refPath).then((u) => {
+      if (vigente) setUrl(u)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [refPath])
+  if (!url) return null
+  return <img src={url} alt="" style={{ display: 'block', width: '100%', borderRadius: 12, margin: '10px 0' }} />
+}
+
+/** Reduce las fotos del móvil antes de subirlas. Si no se puede, va la original. */
+async function reducir(file: File): Promise<File> {
+  try {
+    const img = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    const escala = Math.min(1, 1600 / Math.max(img.width, img.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(img.width * escala)
+    canvas.height = Math.round(img.height * escala)
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/jpeg', 0.85))
+    if (!blob) return file
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })
+  } catch {
+    return file
+  }
 }

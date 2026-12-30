@@ -21,6 +21,7 @@ export default function Documentos() {
   const [edit, setEdit] = useState<Partial<Doc> | null>(null)
   const [signing, setSigning] = useState<Doc | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const { toast, node } = useToast()
 
   async function load() {
@@ -45,10 +46,28 @@ export default function Documentos() {
 
   async function save() {
     if (!edit?.title?.trim()) return
-    await api().saveDoc(edit)
-    setEdit(null)
+    setError(null)
+    try {
+      if (edit.status === 'pendiente' && !edit.child_id && !edit.signed_file_url) {
+        // Cada familia firma lo suyo: un documento por peque en activo.
+        // (Una familia no puede modificar un documento común.)
+        const activos = children.filter((c) => !c.left_school_year)
+        if (!activos.length) throw new Error('No hay peques en activo.')
+        const [primero, ...otros] = activos
+        const copia: Partial<Doc> = { ...edit }
+        delete copia.id
+        delete copia.created_at
+        await api().saveDoc({ ...edit, child_id: primero.id })
+        for (const c of otros) await api().saveDoc({ ...copia, child_id: c.id })
+      } else {
+        await api().saveDoc(edit)
+      }
+      setEdit(null)
+      toast('Guardado ✓')
+    } catch (e) {
+      setError(`No se ha podido guardar: ${e instanceof Error ? e.message : String(e)}`)
+    }
     await load()
-    toast('Guardado ✓')
   }
 
   async function markSigned(file?: File) {
@@ -88,6 +107,11 @@ export default function Documentos() {
   return (
     <Screen title="Papeles" subtitle="Contratos, notas y autorizaciones">
       {node}
+      {error && (
+        <div className="saved" role="alert" style={{ zIndex: 100, width: '90%', maxWidth: 420 }} onClick={() => setError(null)}>
+          ⚠️ {error} (toca para cerrar)
+        </div>
+      )}
 
       {pendientes.length > 0 && (
         <>
@@ -185,6 +209,9 @@ export default function Documentos() {
               >Pedir firma</button>
             </div>
           </div>
+          {edit.status === 'pendiente' && !edit.child_id && (
+            <p className="hint">Se creará una copia para cada peque, para que cada familia firme la suya.</p>
+          )}
           <button className="btn block" onClick={() => void save()}>Guardar</button>
           {edit.id && (
             <button
@@ -282,10 +309,13 @@ function DocCard({
         {doc.signed_file_url && isAdmin && (
           <OpenFile refPath={doc.signed_file_url} label="Ver firmado" />
         )}
-        {!isAdmin && doc.status === 'pendiente' && (
+        {!isAdmin && doc.status === 'pendiente' && doc.child_id && (
           <button className="btn sm" onClick={onSign}>Subir firmado</button>
         )}
         {isAdmin && <button className="btn ghost sm" onClick={onEdit}>Editar</button>}
+        {!isAdmin && doc.status === 'pendiente' && !doc.child_id && (
+          <span className="small muted">Pide a tu madre de día que te lo envíe para firmar.</span>
+        )}
       </div>
     </section>
   )
